@@ -48,6 +48,43 @@ A relay is a server running the BMP API. Any compatible wallet can fetch the enc
 
 The reference relay has no automatic relay-to-relay replication. A sender can publish the same encrypted record to several independent relays. The recipient can query several and display each record once using its record ID. Replication is a possible extension, and operators set their own retention policies. [Relay architecture](docs/RELAY_ARCHITECTURE.md)
 
+### Could I send a private memo to myself, even without a change output?
+
+**Proposed extension.** The relay already accepts multiple encrypted records for the same transaction output. A wallet could encrypt the recipient's memo to the recipient's Taproot key and encrypt a second memo to a separate key derived from its own seed. Both records would use the same transaction ID and recipient output index for lookup. The private copy could contain the same text or a different note. It would require no change output or extra Bitcoin transaction.
+
+An incoming wallet would try its output key. A wallet looking for its own copy would try its private memo key. Each wallet would display the records that pass authenticated decryption and skip the others. An interoperable design should preserve the same public record format with no sender, recipient, or key identifier field. A relay can still see record counts, timing, and network metadata, so publishing private copies would be opt-in.
+
+For a collaborative transaction, such as CoinJoin or PayJoin, participants could each publish a separate private copy using their own key. This works without designating a single sender or relying on a shared multisig spending key. After a restore, a wallet would need the same key derivation, a way to rediscover which transaction outputs to query, and a relay that still holds the records.
+
+The current relay already handles storage and retrieval for multiple records. BMP v1 does not define a private-copy key derivation, recovery scan, or way to recognize a copy as authored by the restoring wallet. Those wallet-side rules and test vectors need to be specified and reviewed before wallets can rely on interoperable private-copy recovery.
+
+#### Example of a recipient memo and private copy
+
+These are illustrative JSON payloads for a future extension. Each would be encrypted separately before publication. The relay would store both ciphertexts under the same transaction output.
+
+**Payload encrypted to the recipient**
+
+```json
+{
+  "text": "Dinner last night",
+  "invoice_ref": "INV-1042"
+}
+```
+
+**Payload encrypted to the sender's private memo key**
+
+```json
+{
+  "sent_memo": {
+    "text": "Dinner last night",
+    "invoice_ref": "INV-1042"
+  },
+  "private_note": "Reimburse from the trip budget."
+}
+```
+
+In this test case, the recipient's output key opens the first record and the sender's private memo key opens the second. The sender can see the original memo alongside the private note. The field names shown here are inside the encrypted payloads, so the relay cannot use them to identify the private copy.
+
 ### Why does the recipient need Taproot? Does the sender need it too?
 
 BMP v1 targets single-key BIP-86 Taproot receiving addresses, which begin with `bc1p` on mainnet. The address contains the public key BMP needs for encryption. A BIP-84 native SegWit address beginning with `bc1q` contains a public-key hash, so BMP v1 cannot encrypt using that address alone. The sender can fund the payment from their existing Bitcoin balance, including coins held at BIP-84 addresses. A Taproot address alone cannot tell the sender whether the receiving wallet supports BMP or can access the required key. [Address compatibility](docs/ADDRESS_COMPATIBILITY.md)
