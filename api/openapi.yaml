@@ -1,0 +1,358 @@
+openapi: "3.1.0"
+info:
+  title: "Bitcoin Memo Protocol Relay"
+  version: "1.0.0-draft"
+  description: "Experimental, network-scoped BMP v1 REST API. JSON request bodies are limited to 16 KiB."
+servers: [{"url":"http://127.0.0.1:8080","description":"Local reference relay"}]
+paths:
+  "/v1/memos":
+    post:
+      operationId: "publishMemo"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/Record"
+      responses:
+        "200":
+          description: "Identical live record already present"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Publication"
+        "201":
+          description: "Accepted"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Publication"
+        "400":
+          description: "Invalid record or JSON."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "413":
+          description: "Request too large."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "422":
+          description: "Outpoint unavailable or not a valid Taproot output."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "429":
+          description: "Peer rate limit reached. Retry-After is in seconds."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "503":
+          description: "Relay, backend, or storage capacity unavailable."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  "/v1/memos/{txid}":
+    get:
+      operationId: "fetchTransactionMemos"
+      parameters: [{"in":"path","name":"txid","required":true,"schema":{"type":"string","pattern":"^[0-9a-f]{64}$"}},{"in":"query","name":"after","description":"Exclusive record ID cursor for this lookup.","schema":{"type":"string","pattern":"^[0-9a-f]{64}$"}}]
+      responses:
+        "200":
+          description: "Records in ascending ID order"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Page"
+        "400":
+          description: "Invalid lookup."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "429":
+          description: "Peer rate limit reached. Retry-After is in seconds."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "503":
+          description: "Relay, backend, or storage capacity unavailable."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  "/v1/memos/{txid}/{vout}":
+    get:
+      operationId: "fetchOutputMemos"
+      parameters: [{"in":"path","name":"txid","required":true,"schema":{"type":"string","pattern":"^[0-9a-f]{64}$"}},{"in":"path","name":"vout","required":true,"schema":{"type":"integer","minimum":0,"maximum":4294967295}},{"in":"query","name":"after","description":"Exclusive record ID cursor for this lookup.","schema":{"type":"string","pattern":"^[0-9a-f]{64}$"}}]
+      responses:
+        "200":
+          description: "Records in ascending ID order"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Page"
+        "400":
+          description: "Invalid lookup."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "429":
+          description: "Peer rate limit reached. Retry-After is in seconds."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "503":
+          description: "Relay, backend, or storage capacity unavailable."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  "/v1/memos/query":
+    post:
+      operationId: "fetchBatchMemos"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/Query"
+      responses:
+        "200":
+          description: "One page per lookup in request order"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Batch"
+        "400":
+          description: "Invalid lookup or JSON."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "413":
+          description: "Request too large."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "429":
+          description: "Peer rate limit reached. Retry-After is in seconds."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "503":
+          description: "Relay, backend, or storage capacity unavailable."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  "/v1/info":
+    get:
+      operationId: "relayInfo"
+      responses:
+        "200":
+          description: "Relay capabilities"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Info"
+        "429":
+          description: "Peer rate limit reached. Retry-After is in seconds."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "503":
+          description: "Relay, backend, or storage capacity unavailable."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  "/health":
+    get:
+      operationId: "health"
+      responses:
+        "200":
+          description: "Database is reachable"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                additionalProperties: false
+                required: ["status"]
+                properties:
+                  status:
+                    const: "ok"
+        "429":
+          description: "Peer rate limit reached. Retry-After is in seconds."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        "503":
+          description: "Relay, backend, or storage capacity unavailable."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+components:
+  schemas:
+    Network:
+      type: "string"
+      enum: ["mainnet","testnet3","signet","regtest"]
+    Record:
+      type: "object"
+      additionalProperties: false
+      required: ["version","suite","network","txid","vout","ephemeral","nonce","ciphertext"]
+      properties:
+        version:
+          const: 1
+        suite:
+          const: 1
+        network:
+          "$ref": "#/components/schemas/Network"
+        txid:
+          type: "string"
+          pattern: "^[0-9a-f]{64}$"
+        vout:
+          type: "integer"
+          minimum: 0
+          maximum: 4294967295
+        ephemeral:
+          type: "string"
+          pattern: "^(02|03)[0-9a-f]{64}$"
+        nonce:
+          type: "string"
+          pattern: "^[0-9a-f]{24}$"
+        ciphertext:
+          type: "string"
+          pattern: "^(?:[0-9a-f]{2})+$"
+          minLength: 36
+          maxLength: 8226
+    Entry:
+      type: "object"
+      additionalProperties: false
+      required: ["id","record"]
+      properties:
+        id:
+          type: "string"
+          pattern: "^[0-9a-f]{64}$"
+        record:
+          "$ref": "#/components/schemas/Record"
+    Publication:
+      type: "object"
+      additionalProperties: false
+      required: ["id"]
+      properties:
+        id:
+          type: "string"
+          pattern: "^[0-9a-f]{64}$"
+    Problem:
+      type: "object"
+      additionalProperties: false
+      required: ["error"]
+      properties:
+        error:
+          type: "string"
+          enum: ["request_too_large","invalid_json","rate_limit","busy","storage_unavailable","invalid_lookup","not_found","invalid_record","unknown_output","bitcoin_unavailable","storage_full"]
+    Lookup:
+      type: "object"
+      additionalProperties: false
+      required: ["txid"]
+      properties:
+        txid:
+          type: "string"
+          pattern: "^[0-9a-f]{64}$"
+        vout:
+          type: "integer"
+          minimum: 0
+          maximum: 4294967295
+        after:
+          type: "string"
+          pattern: "^[0-9a-f]{64}$"
+    Query:
+      type: "object"
+      additionalProperties: false
+      required: ["lookups"]
+      properties:
+        lookups:
+          type: "array"
+          minItems: 1
+          maxItems: 16
+          items:
+            "$ref": "#/components/schemas/Lookup"
+    Page:
+      type: "object"
+      additionalProperties: false
+      required: ["records"]
+      properties:
+        records:
+          type: "array"
+          minItems: 0
+          maxItems: 32
+          items:
+            "$ref": "#/components/schemas/Entry"
+        next:
+          type: "string"
+          pattern: "^[0-9a-f]{64}$"
+    Batch:
+      type: "object"
+      additionalProperties: false
+      required: ["pages"]
+      properties:
+        pages:
+          type: "array"
+          minItems: 1
+          maxItems: 16
+          items:
+            "$ref": "#/components/schemas/Page"
+    Info:
+      type: "object"
+      additionalProperties: false
+      required: ["network","versions","suites","max_memo_bytes","page_size","max_batch","max_records","retention_seconds","bitcoin_validation","requests_per_minute","sender_authentication"]
+      properties:
+        network:
+          "$ref": "#/components/schemas/Network"
+        versions:
+          type: "array"
+          minItems: 1
+          maxItems: 1
+          items:
+            const: 1
+        suites:
+          type: "array"
+          minItems: 1
+          maxItems: 1
+          items:
+            const: 1
+        max_memo_bytes:
+          const: 4096
+        page_size:
+          const: 32
+        max_batch:
+          const: 16
+        max_records:
+          type: "integer"
+          minimum: 1
+          maximum: 1000000
+        retention_seconds:
+          type: "integer"
+          minimum: 3600
+          maximum: 31536000
+        bitcoin_validation:
+          type: "boolean"
+        requests_per_minute:
+          type: "integer"
+          minimum: 1
+          maximum: 100000
+        sender_authentication:
+          const: false

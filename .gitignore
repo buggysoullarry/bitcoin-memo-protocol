@@ -1,0 +1,9 @@
+.env
+.env.*
+*.exe
+__pycache__/
+.venv/
+*.pem
+*.key
+*.p12
+*.pfx

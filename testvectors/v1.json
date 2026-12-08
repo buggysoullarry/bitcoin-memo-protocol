@@ -1,0 +1,19 @@
+{
+  "address": "bcrt1p8wpt9v4frpf3tkn0srd97pksgsxc5hs52lafxwru9kgeephvs7rqjeprhg",
+  "derivation": "m/86'/1'/0'/0/0",
+  "ephemeral_scalar": "000000000000000000000000000000000000000000000000000000000000002a",
+  "message": "Coffee ☕ — 東京 🔑",
+  "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+  "recipient_scalar": "37446abf3eca6806714f8cfccc795acd779c09f8b6ebc97e202bed006ebbc950",
+  "record": {
+    "version": 1,
+    "suite": 1,
+    "network": "regtest",
+    "txid": "abababababababababababababababababababababababababababababababab",
+    "vout": 7,
+    "ephemeral": "02fe8d1eb1bcb3432b1db5833ff5f2226d9cb5e65cee430558c18ed3a3c86ce1af",
+    "nonce": "000102030405060708090a0b",
+    "ciphertext": "bb04e0c35445a6b060ad978e44989dd97ac07fb71105bc890b40ed87a6264e8490f2af80c3b8185e0d8f43"
+  },
+  "record_id": "54dd06bd82427f6ea3c17f574b319716d0aa41d03147c232bb8dfe2a204d8eda"
+}

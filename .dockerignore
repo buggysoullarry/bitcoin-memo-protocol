@@ -1,0 +1,11 @@
+**
+!go.mod
+!go.sum
+!pkg/
+!pkg/**
+!cmd/
+!cmd/**
+!internal/
+!internal/**
+!migrations/
+!migrations/**

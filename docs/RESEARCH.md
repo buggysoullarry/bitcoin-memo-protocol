@@ -1,0 +1,17 @@
+# Phase 1 research and determination
+
+**PASS for single-key BIP-86 with disposable keys.** The sender used only a recipient Taproot address, the memo, and public transaction context. The restored recipient derived its tweaked output key and decrypted the original UTF-8 bytes. The public BIP-86 address vector matched. Go tests covered both internal and output key parities, rejected an out-of-range tweak and a zero output scalar, and checked restoration, wrong key, invalid points and addresses, header tampering, wrong chain and output, multi-output selection, UTF-8, size limits, and encryption randomness. An OpenSSL-backed verifier reproduced the ECDH/HKDF/AEAD output and record ID independently.
+
+## Construction choice
+
+A Taproot address carries the output key's x coordinate. BIP-340 provides a unique even-Y lift, and x-only ECDH gives the same shared x for opposite point signs. The output scalar includes BIP-341's tweak. Signing with an internal key and ECDH with an output key are different operations. BIP-86 removes script-tree construction ambiguity for wallets implementing its descriptor. [BIP-340](https://bips.dev/340/) · [BIP-341](https://bips.dev/341/) · [BIP-86](https://bips.dev/86/)
+
+ECIES supplies a useful ephemeral-static pattern, but implementations differ in point encodings, ECDH output, KDFs, and authentication. Electrum's encrypted-message command illustrates the general concept using a full public key. RFC 9180 gives a standardized KEM/AEAD framework, but its registered curves do not include secp256k1 in the RFC's suite table. Reusing an HPKE suite with a different curve ID would break interoperability. The experiment uses existing primitives with an explicit BMP context, and still needs independent review of their composition. [Electrum manual](https://manpages.debian.org/trixie/electrum/electrum.1.en.html) · [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180#section-7.1) · [RFC 5869](https://www.rfc-editor.org/rfc/rfc5869)
+
+## Library and mobile evaluation
+
+The reference uses Go's AES-GCM and HKDF, btcsuite/decred Bitcoin and secp256k1 packages, and go-bip39. Python cryptography supplies a separate OpenSSL-based vector check. btcec's ECDH uses non-constant-time multiplication. A wallet integration candidate is Bitcoin Core's libsecp256k1 ECDH module, compiled for the platform and exposed within the wallet's existing secure boundary. Its default ECDH output is hashed, so raw x requires the appropriate API callback and review. Swift and Kotlin can use vetted native bindings or an existing wallet engine. Rust can evaluate rust-secp256k1's raw shared point function. TypeScript can evaluate a vetted secp256k1 library or native/WASM bridge after side-channel and custody review. No mobile library or hardware device was qualified by this prototype. Review dependencies, bindings, and actual device APIs before using spending keys. [libsecp256k1](https://github.com/bitcoin-core/secp256k1) · [rust-secp256k1 ECDH](https://docs.rs/secp256k1/latest/secp256k1/ecdh/fn.shared_secret_point.html) · [noble-curves](https://github.com/paulmillr/noble-curves)
+
+## Scope of the result
+
+This verifies the functional cryptographic path. It leaves open side-channel resistance with adversarial ECDH inputs, formal composition analysis, proof of sender input control, address reach, and reliable spam resistance under distributed load. See the [compatibility matrix](ADDRESS_COMPATIBILITY.md), [threat model](THREAT_MODEL.md), and [prior art](PRIOR_ART.md).

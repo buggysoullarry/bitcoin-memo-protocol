@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: bmp
+      POSTGRES_USER: bmp
+      POSTGRES_PASSWORD: ${BMP_DB_PASSWORD:-bmp-local-only}
+    volumes:
+      - bmp-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bmp -d bmp"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+  relay:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      BMP_DATABASE_URL: "postgres://bmp:${BMP_DB_PASSWORD:-bmp-local-only}@postgres:5432/bmp?sslmode=disable"
+      BMP_NETWORK: ${BMP_NETWORK:-regtest}
+    ports:
+      - "127.0.0.1:${BMP_PORT:-8080}:8080"
+volumes:
+  bmp-data:
