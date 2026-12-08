@@ -1,8 +1,10 @@
 # Bitcoin Memo Protocol
 
-An open protocol for encrypted, off-chain Bitcoin payment memos. The current draft targets single-key Taproot wallets using BIP-86. The sender encrypts the memo to the recipient's Taproot address and binds it to a specific transaction output. A relay serves the ciphertext, and the recipient decrypts it locally. The memo adds zero transaction bytes and zero miner fees.
+> **Project status: shelved.** We stopped development because the design uses the recipient's Taproot spending public key for memo encryption. We did not find a practical alternative that keeps spending keys out of the memo protocol while letting someone send an encrypted memo to an ordinary Bitcoin address without prior recipient setup. The prototype remains public for reference and testing. We may revisit the project if a better way to discover a separate memo key emerges.
 
-**Experimental preview.** The v1 format, Go client, and PostgreSQL relay have passed local integration tests and an independent OpenSSL interoperability check. The reference ECDH implementation is variable-time. Use disposable test keys until an independent cryptographic review and a hardened wallet implementation are complete. Every v1 memo has an unverified sender. [Test results](PROGRESS.md) · [Security](SECURITY.md)
+BMP explored encrypted off-chain Bitcoin payment memos for single-key Taproot wallets using BIP-86. The sender encrypts the memo to the recipient's Taproot address and binds it to a specific transaction output. A relay serves the ciphertext, and the recipient decrypts it locally. The memo adds zero transaction bytes and zero miner fees.
+
+**Prototype scope.** The v1 format, Go client, and PostgreSQL relay passed local integration tests and an independent OpenSSL interoperability check. The reference ECDH implementation is variable-time. Use disposable test keys only. Every v1 memo has an unverified sender. [Test results](PROGRESS.md) · [Security](SECURITY.md)
 
 ## Quick start
 
